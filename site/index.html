@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Power Scoreboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="What the United States has built and plans to build in electricity generation, from EIA-860M.">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="data/index.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>The Power Scoreboard</h1>
+  <p id="summary">Loading the latest EIA data…</p>
+</header>
+
+<form id="controls" onsubmit="return false">
+  <label>Report <select id="period"></select></label>
+  <div class="field">
+    <label for="add">Compare with</label>
+    <div id="compare"><select id="add"></select></div>
+  </div>
+  <fieldset><legend>Status</legend><div class="seg" id="status">
+    <label><input type="radio" name="status" value="both"><span>Both</span></label>
+    <label><input type="radio" name="status" value="op"><span>Operating</span></label>
+    <label><input type="radio" name="status" value="pl"><span>Planned</span></label>
+  </div></fieldset>
+  <fieldset><legend>Measure</legend><div class="seg" id="measure">
+    <label><input type="radio" name="measure" value="cap"><span>Capacity</span></label>
+    <label><input type="radio" name="measure" value="gen"><span>Est. energy</span></label>
+  </div></fieldset>
+</form>
+
+<main id="main" hidden>
+  <section class="board">
+    <h2 id="board-title"></h2>
+    <p class="note" id="board-note"></p>
+    <div id="rows"></div>
+    <button type="button" class="more" id="more-rows"></button>
+  </section>
+
+  <section class="time">
+    <div class="head">
+      <h2 id="time-title"></h2>
+      <div class="seg" id="grain">
+        <label><input type="radio" name="grain" value="month"><span>Month</span></label>
+        <label><input type="radio" name="grain" value="year"><span>Year</span></label>
+      </div>
+    </div>
+    <p class="note" id="time-note"></p>
+    <button type="button" class="clear" id="clear"></button>
+    <div id="legend" class="legend"></div>
+    <svg id="stack" role="img" tabindex="0"></svg>
+    <div id="detail">
+      <div class="stepper">
+        <button type="button" id="prev" aria-label="Previous">‹</button>
+        <h3 id="detail-title" aria-live="polite"></h3>
+        <button type="button" id="next" aria-label="Next">›</button>
+      </div>
+      <div id="mix"></div>
+      <div id="projects"></div>
+    </div>
+  </section>
+
+  <section class="multi">
+    <div class="head">
+      <h2>How each technology's timeline has shifted</h2>
+      <label class="check"><input type="checkbox" id="shared"> Same scale</label>
+    </div>
+    <p class="note" id="multi-note"></p>
+    <div id="multi-legend" class="legend"></div>
+    <div id="grid"></div>
+    <button type="button" class="more" id="more-grid"></button>
+  </section>
+</main>
+
+<footer>
+  <p>Sources: <a href="https://www.eia.gov/electricity/data/eia860/">Form EIA-860</a> and <a href="https://www.eia.gov/electricity/data/eia860m/">Form EIA-860M</a>. Capacity is nameplate.</p>
+  <p>Built by Octavi Semonin, all mistakes are his own. <a href="mailto:octavi@gmail.com">Email him to complain.</a></p>
+</footer>
+<div id="tip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

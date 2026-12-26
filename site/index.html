@@ -47,9 +47,15 @@
   <section class="time">
     <div class="head">
       <h2 id="time-title"></h2>
-      <div class="seg" id="grain">
-        <label><input type="radio" name="grain" value="month"><span>Month</span></label>
-        <label><input type="radio" name="grain" value="year"><span>Year</span></label>
+      <div class="views">
+        <div class="seg" id="grain" role="group" aria-label="Group by">
+          <label><input type="radio" name="grain" value="month"><span>Month</span></label>
+          <label><input type="radio" name="grain" value="year"><span>Year</span></label>
+        </div>
+        <div class="seg" id="span" role="group" aria-label="Years shown">
+          <label><input type="radio" name="span" value="near"><span>±10 years</span></label>
+          <label><input type="radio" name="span" value="all"><span>All years</span></label>
+        </div>
       </div>
     </div>
     <p class="note" id="time-note"></p>
@@ -80,7 +86,8 @@
 </main>
 
 <footer>
-  <p>Sources: <a href="https://www.eia.gov/electricity/data/eia860/">Form EIA-860</a> and <a href="https://www.eia.gov/electricity/data/eia860m/">Form EIA-860M</a>. Capacity is nameplate.</p>
+  <p>Sources: <a href="https://www.eia.gov/electricity/data/eia860/">Form EIA-860</a> and <a href="https://www.eia.gov/electricity/data/eia860m/">Form EIA-860M</a>. </p>
+  <p>All capacity is nameplate: the maximum output the equipment is built for. It is not rated (accredited) capacity, the smaller share a grid operator counts on, which varies greatly by ISO.</p>
   <p>Built by Octavi Semonin, all mistakes are his own. <a href="mailto:octavi@gmail.com">Email him to complain.</a></p>
 </footer>
 <div id="tip" hidden></div>

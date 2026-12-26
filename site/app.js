@@ -21,7 +21,7 @@ const CF = {
 };
 // Stack order matters: neighbouring colours were checked for colour-blind readers.
 const FAMILIES = ['Solar', 'Batteries', 'Wind', 'Gas', 'Hydro', 'Nuclear', 'Coal', 'Other'];
-const TOP = 16, START_YEAR = 1945, MAX_COMPARE = 3;
+const TOP = 16, START_YEAR = 1945, NEAR_YEARS = 10, MAX_COMPARE = 3;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const $ = id => document.getElementById(id);
@@ -57,6 +57,7 @@ const state = {
   status: oneOf(hash.get('status'), ['both', 'op', 'pl']),
   measure: oneOf(hash.get('measure'), ['cap', 'gen']),
   grain: oneOf(hash.get('by'), ['month', 'year']),
+  span: oneOf(hash.get('years'), ['near', 'all']), // year view only
   shared: hash.get('scale') === 'same',
   tech: hash.get('tech'),
 };
@@ -69,6 +70,7 @@ function saveState() {
   if (state.status !== 'both') h.set('status', state.status);
   if (state.measure !== 'cap') h.set('measure', state.measure);
   if (state.grain !== 'month') h.set('by', state.grain);
+  if (state.span !== 'near') h.set('years', state.span);
   if (state.shared) h.set('scale', 'same');
   if (state.tech) h.set('tech', state.tech);
   try { // embedded copies of the page may not be allowed to change the address
@@ -87,6 +89,7 @@ const loadSummary = p => summaries[p] ??= getJSON(`data/${p}.json`).then(d => su
 // Everything is held in GW, or in TWh per year when showing estimated energy.
 const factor = t => state.measure === 'gen' ? (CF[t] ?? 1) * 8.76 / 1000 : 1 / 1000;
 const unit = () => state.measure === 'gen' ? 'TWh/yr' : 'GW';
+const measured = () => state.measure === 'gen' ? 'Estimated TWh/yr' : 'GW of nameplate capacity';
 const sheets = () => ({ both: ['Operating', 'Planned'], op: ['Operating'], pl: ['Planned'] })[state.status];
 const fmt = v => {
   const a = Math.abs(v);
@@ -106,8 +109,12 @@ function totals(p) {
 }
 const reportYear = () => +state.period.slice(0, 4);
 const nowX = () => state.grain === 'year' ? reportYear() : ym(reportYear(), +state.period.slice(5));
-const range = () => state.grain === 'year' ? [START_YEAR, reportYear() + 5]
-  : [ym(reportYear() - 3, 1), ym(reportYear() + 5, 8)];
+// The last year with anything planned, in any report on screen.
+const lastYear = () => Math.max(reportYear() + 1, ...[state.period, ...state.compare]
+  .flatMap(p => summaries[p].Planned.map(r => r[1])));
+const range = () => state.grain === 'month' ? [ym(reportYear() - 3, 1), ym(reportYear() + 5, 8)]
+  : state.span === 'near' ? [reportYear() - NEAR_YEARS, reportYear() + NEAR_YEARS]
+  : [START_YEAR, lastYear()];
 const xName = x => state.grain === 'year' ? String(x) : ymName(x);
 
 /** Map of technology -> array of values, one per month or year in range(). */
@@ -136,9 +143,10 @@ function renderControls() {
     type: 'button', textContent: periodName(p), ariaLabel: `Remove ${periodName(p)}`, c: periodColor(i + 1),
     onclick: () => { state.compare = state.compare.filter(q => q !== p); update(); },
   })), add);
-  for (const k of ['status', 'measure', 'grain'])
+  for (const k of ['status', 'measure', 'grain', 'span'])
     document.querySelector(`input[name=${k}][value=${state[k]}]`).checked = true;
   $('shared').checked = state.shared;
+  $('span').hidden = state.grain !== 'year';
 }
 
 // ---------- scoreboard ----------
@@ -148,14 +156,14 @@ function renderBoard() {
   const then = base && totals(base), max = now[0]?.[1].all || 1;
   const sum = now.reduce((a, [, r]) => a + r.all, 0);
   const label = { both: 'operating and planned', op: 'operating', pl: 'planned' }[state.status];
-  const what = state.measure === 'gen' ? 'estimated annual energy' : 'capacity';
+  const what = state.measure === 'gen' ? 'estimated annual energy' : 'nameplate capacity';
   $('summary').textContent = `The United States has ${fmt(sum)} ${unit()} of ${label} ${what} as of ${periodName(state.period)}`
     + (then ? `, ${signed(sum - [...then.values()].reduce((a, r) => a + r.all, 0))} ${unit()} since ${periodName(base)}.` : '.');
   $('board-title').textContent = `Top technologies by ${what}`;
   $('board-note').textContent = `${unit()}` + (base ? `, with change since ${periodName(base)}` : '')
     + (state.status === 'both' ? '. Solid is operating, faded is planned.' : '.')
     + ' Tap one to see only its projects.'
-    + (state.measure === 'gen' ? ' Energy is capacity times a typical capacity factor. * No factor set, so counted at 100%.' : '');
+    + (state.measure === 'gen' ? ' Energy is nameplate capacity times a typical capacity factor. * No factor set, so counted at 100%.' : '');
   $('rows').replaceChildren(...now.slice(0, allRows ? undefined : TOP).map(([t, r]) => {
     const bar = el('span', { className: 'bar', c: color(family(t)) });
     for (const [k, cls] of [['Operating', 'op'], ['Planned', 'pl']])
@@ -237,7 +245,7 @@ function renderStack() {
   const sums = Array.from({ length: n }, (_, i) => used.reduce((a, g) => a + g.v[i], 0));
   const by = state.grain;
   $('time-title').textContent = (state.tech ? short(state.tech) : 'What was built, and what is coming') + `, by ${by}`;
-  $('time-note').textContent = `${unit()} by the ${by} it started or is due to start operating. Tap or drag for detail.`;
+  $('time-note').textContent = `${measured()} by the ${by} it started or is due to start operating. Tap or drag for detail.`;
   $('clear').hidden = !state.tech;
   $('clear').textContent = 'Show all technologies';
   $('legend').replaceChildren(...(used.length > 1 ? used.map(g => el('span', { textContent: g.f, c: color(g.f) })) : []));
@@ -325,7 +333,7 @@ function renderGrid() {
   const names = rank.slice(0, allGrid ? undefined : TOP);
   const peak = t => Math.max(0, ...data.map(d => Math.max(0, ...(d.get(t) ?? []))));
   const top = Math.max(...names.map(peak));
-  $('multi-note').textContent = `${unit()} by ${state.grain}, as reported in each edition. The dotted line is ${periodName(state.period)}.`
+  $('multi-note').textContent = `${measured()} by ${state.grain}, as reported in each edition. The dotted line is ${periodName(state.period)}.`
     + (state.shared ? '' : ' Scales differ between charts.');
   $('multi-legend').replaceChildren(...periods.map((p, i) => el('span', { textContent: `${periodName(p)} report`, c: periodColor(i) })));
   const cells = names.map(t => {
@@ -392,8 +400,8 @@ $('period').onchange = e => {
   picked = null; update();
 };
 $('add').onchange = e => { state.compare = [...state.compare, e.target.value].sort().reverse(); update(); };
-for (const k of ['status', 'measure', 'grain'])
-  $(k).onchange = e => { state[k] = e.target.value; if (k === 'grain') picked = null; allProjects = false; update(); };
+for (const k of ['status', 'measure', 'grain', 'span'])
+  $(k).onchange = e => { state[k] = e.target.value; if (k === 'grain' || k === 'span') picked = null; allProjects = false; update(); };
 $('shared').onchange = e => { state.shared = e.target.checked; saveState(); renderGrid(); };
 $('more-rows').onclick = () => { allRows = !allRows; renderBoard(); };
 $('more-grid').onclick = () => { allGrid = !allGrid; renderGrid(); };

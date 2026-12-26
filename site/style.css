@@ -4,6 +4,7 @@
 --solar:light-dark(#f2a600,#d28e05);--batteries:light-dark(#ee7fac,#e24d8b);--wind:light-dark(#257de0,#338ced);--gas:light-dark(#f47230,#e76624);
 --hydro:light-dark(#00b894,#00a888);--nuclear:light-dark(#6a4ce2,#9887ef);--coal:light-dark(#ec4647,#eb6263);--other:light-dark(#9a9a9a,#777);
 --p0:light-dark(#0e3d7e,#cce3fd);--p1:light-dark(#2370cd,#84b9f3);--p2:light-dark(#519ced,#338ced);--p3:light-dark(#84b9f3,#1b64be)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0 auto;max-width:1240px;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;

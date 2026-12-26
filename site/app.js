@@ -71,7 +71,9 @@ function saveState() {
   if (state.grain !== 'month') h.set('by', state.grain);
   if (state.shared) h.set('scale', 'same');
   if (state.tech) h.set('tech', state.tech);
-  history.replaceState(null, '', h.size ? '#' + h : location.pathname + location.search);
+  try { // embedded copies of the page may not be allowed to change the address
+    history.replaceState(null, '', h.size ? '#' + h : location.pathname + location.search);
+  } catch { /* the page works without it */ }
 }
 
 // ---------- data ----------
